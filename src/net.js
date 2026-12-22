@@ -1,0 +1,250 @@
+// Сетевой слой: Supabase (боевой) или демо-режим в localStorage (для проверки без сервера).
+import { createClient } from '@supabase/supabase-js';
+import { CONFIG } from './config.js';
+
+// Таблица партий общая с «Следами древних», поэтому свои партии помечены
+const GAME = 'rubezhi';
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export function makeCode(n = 5) {
+  let s = '';
+  const a = new Uint32Array(n);
+  crypto.getRandomValues(a);
+  for (const x of a) s += CODE_ALPHABET[x % CODE_ALPHABET.length];
+  return s;
+}
+
+function ruError(e) {
+  const m = (e && (e.message || e.error_description || String(e))) || 'Ошибка';
+  const map = [
+    [/Invalid login credentials/i, 'Неверная почта или пароль'],
+    [/Email not confirmed/i, 'Почта ещё не подтверждена. Откройте ссылку из письма.'],
+    [/User already registered/i, 'Такая почта уже зарегистрирована. Войдите.'],
+    [/Password should be at least/i, 'Пароль слишком короткий (минимум 6 символов)'],
+    [/rate limit|too many/i, 'Слишком много попыток. Подождите немного и попробуйте снова.'],
+    [/Unable to validate email|invalid format/i, 'Проверьте адрес почты'],
+    [/Failed to fetch|NetworkError/i, 'Нет связи с сервером. Проверьте интернет.'],
+  ];
+  for (const [re, ru] of map) if (re.test(m)) return new Error(ru);
+  return new Error(m);
+}
+
+// ---------------- Supabase ----------------
+function supabaseBackend() {
+  const sb = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+  const redirect = () => location.origin + location.pathname;
+  const toUser = (u) => u && { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0] };
+
+  return {
+    kind: 'supabase',
+    async getUser() {
+      const { data } = await sb.auth.getSession();
+      return toUser(data.session && data.session.user);
+    },
+    onAuth(cb) {
+      sb.auth.onAuthStateChange((event, session) => cb(event, toUser(session && session.user)));
+    },
+    async signUp(email, password, name) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirect() } });
+      if (error) throw ruError(error);
+      // Supabase не говорит прямо о существующей почте: identities пустой
+      if (data.user && data.user.identities && data.user.identities.length === 0) throw new Error('Такая почта уже зарегистрирована. Войдите.');
+      return { needConfirm: !data.session };
+    },
+    async signIn(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw ruError(error);
+    },
+    async resend(email) {
+      const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect() } });
+      if (error) throw ruError(error);
+    },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
+      if (error) throw ruError(error);
+    },
+    async updatePassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw ruError(error);
+    },
+    async signOut() { await sb.auth.signOut(); },
+
+    async createGame(name, state) {
+      for (let i = 0; i < 5; i++) {
+        const { data: u } = await sb.auth.getUser();
+        const { data, error } = await sb.from('games')
+          .insert({ code: makeCode(), host: u.user.id, host_name: name, state })
+          .select().single();
+        if (!error) return data;
+        if (!/duplicate|unique/i.test(error.message)) throw ruError(error);
+      }
+      throw new Error('Не удалось создать комнату, попробуйте ещё раз');
+    },
+    async joinGame(code, name) {
+      const { data, error } = await sb.rpc('join_game', { p_code: code.trim().toUpperCase(), p_name: name });
+      if (error) throw ruError(error);
+      return data;
+    },
+    async getGame(id) {
+      const { data, error } = await sb.from('games').select().eq('id', id).maybeSingle();
+      if (error) throw ruError(error);
+      return data;
+    },
+    async listGames() {
+      const { data, error } = await sb.from('games').select().eq('state->>game', GAME).order('updated_at', { ascending: false }).limit(20);
+      if (error) throw ruError(error);
+      return data || [];
+    },
+    async saveState(id, state, version) {
+      const { data, error } = await sb.rpc('save_state', { p_id: id, p_state: state, p_version: version });
+      if (error) {
+        if (/^conflict/i.test(error.message)) { const e = new Error('conflict'); e.conflict = true; throw e; }
+        throw ruError(error);
+      }
+      return data;
+    },
+    async deleteGame(id) {
+      const { error } = await sb.rpc('leave_game', { p_id: id });
+      if (error) throw ruError(error);
+    },
+    subscribe(id, cb, onMsg, onTyping) {
+      const ch = sb.channel('game-' + id, { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'typing' }, (p) => onTyping && onTyping(p.payload))
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: 'id=eq.' + id }, (p) => cb(p.new))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'game_id=eq.' + id }, (p) => onMsg && onMsg(p.new))
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: 'game_id=eq.' + id }, (p) => onMsg && onMsg(p.new, true))
+        .subscribe();
+      const off = () => sb.removeChannel(ch);
+      off.typing = (author) => { ch.send({ type: 'broadcast', event: 'typing', payload: { author } }).catch(() => {}); };
+      return off;
+    },
+    async listMessages(gameId) {
+      const { data, error } = await sb.from('messages').select().eq('game_id', gameId).order('id', { ascending: false }).limit(100);
+      if (error) throw ruError(error);
+      return (data || []).reverse();
+    },
+    async sendMessage(gameId, name, body, replyTo) {
+      const row = { game_id: gameId, name, body };
+      if (replyTo) row.reply_to = replyTo;
+      const { data, error } = await sb.from('messages').insert(row).select().single();
+      if (error) throw ruError(error);
+      return data;
+    },
+    async toggleReaction(id, emoji) {
+      const { data, error } = await sb.rpc('toggle_reaction', { p_id: id, p_emoji: emoji });
+      if (error) throw ruError(error);
+      return data;
+    },
+  };
+}
+
+// ---------------- Демо (localStorage + BroadcastChannel) ----------------
+function demoBackend() {
+  const bc = new BroadcastChannel('rubezhi-demo');
+  const listeners = new Set();
+  bc.onmessage = (e) => listeners.forEach((f) => f(e.data));
+  const load = (k, d) => JSON.parse(localStorage.getItem('rub-demo-' + k) || JSON.stringify(d));
+  const save = (k, v) => localStorage.setItem('rub-demo-' + k, JSON.stringify(v));
+  let authCb = () => {};
+  const me = () => JSON.parse(sessionStorage.getItem('rub-demo-me') || 'null');
+  const wait = () => new Promise((r) => setTimeout(r, 60));
+
+  return {
+    kind: 'demo',
+    async getUser() { return me(); },
+    onAuth(cb) { authCb = cb; },
+    async signUp(email, password, name) {
+      await wait();
+      const users = load('users', {});
+      if (users[email]) throw new Error('Такая почта уже зарегистрирована. Войдите.');
+      if (password.length < 6) throw new Error('Пароль слишком короткий (минимум 6 символов)');
+      users[email] = { id: 'u-' + makeCode(8), email, name, password };
+      save('users', users);
+      return { needConfirm: false, demoAutoLogin: true };
+    },
+    async signIn(email, password) {
+      await wait();
+      const u = load('users', {})[email];
+      if (!u || u.password !== password) throw new Error('Неверная почта или пароль');
+      const user = { id: u.id, email: u.email, name: u.name };
+      sessionStorage.setItem('rub-demo-me', JSON.stringify(user));
+      authCb('SIGNED_IN', user);
+    },
+    async resend() {}, async resetPassword() {}, async updatePassword() {},
+    async signOut() { sessionStorage.removeItem('rub-demo-me'); authCb('SIGNED_OUT', null); },
+    async createGame(name, state) {
+      await wait();
+      const games = load('games', {});
+      const g = { id: 'g-' + makeCode(8), code: makeCode(), host: me().id, guest: null, host_name: name, guest_name: null, state, version: 0, updated_at: new Date().toISOString() };
+      games[g.id] = g; save('games', games);
+      return g;
+    },
+    async joinGame(code, name) {
+      await wait();
+      const games = load('games', {});
+      const g = Object.values(games).find((x) => x.code === code.trim().toUpperCase());
+      if (!g) throw new Error('Комната не найдена');
+      if (g.host === me().id || g.guest === me().id) return g;
+      if (g.guest) throw new Error('В комнате уже два игрока');
+      g.guest = me().id; g.guest_name = name; g.updated_at = new Date().toISOString();
+      save('games', games); bc.postMessage(g); listeners.forEach((f) => f(g));
+      return g;
+    },
+    async getGame(id) { return load('games', {})[id] || null; },
+    async listGames() {
+      const id = me().id;
+      return Object.values(load('games', {})).filter((g) => (g.host === id || g.guest === id) && g.state.game === GAME)
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    // Вкладки пишут по очереди: так демо ведёт себя как настоящая база
+    async saveState(id, state, version) {
+      return navigator.locks.request('rub-demo', async () => {
+        await wait();
+        const games = load('games', {});
+        const g = games[id];
+        if (!g || g.version !== version) { const e = new Error('conflict'); e.conflict = true; throw e; }
+        g.state = state; g.version++; g.updated_at = new Date().toISOString();
+        save('games', games); bc.postMessage(g); listeners.forEach((f) => f(g));
+        await wait();
+        return g;
+      });
+    },
+    async deleteGame(id) {
+      const games = load('games', {}); delete games[id]; save('games', games);
+    },
+    subscribe(id, cb, onMsg, onTyping) {
+      const f = (g) => { if (g.typing) { if (g.typing.game_id === id && onTyping) onTyping(g.typing); return; } if (g.msg) { if (g.msg.game_id === id && onMsg) onMsg(g.msg, !!g.upd); return; } if (g.id === id) cb(g); };
+      listeners.add(f);
+      const off = () => listeners.delete(f);
+      off.typing = (author) => bc.postMessage({ typing: { game_id: id, author } });
+      return off;
+    },
+    async listMessages(gameId) { return load('msgs', []).filter((m) => m.game_id === gameId).slice(-100); },
+    async toggleReaction(id, emoji) {
+      const all = load('msgs', []);
+      const m = all.find((x) => x.id === id); if (!m) throw new Error('Сообщение не найдено');
+      m.reactions = m.reactions || {};
+      const arr = m.reactions[emoji] || [];
+      const uid = me().id;
+      m.reactions[emoji] = arr.includes(uid) ? arr.filter((x) => x !== uid) : [...arr, uid];
+      if (!m.reactions[emoji].length) delete m.reactions[emoji];
+      save('msgs', all);
+      bc.postMessage({ msg: m, upd: true }); listeners.forEach((f) => f({ msg: m, upd: true }));
+      return m;
+    },
+    async sendMessage(gameId, name, body, replyTo) {
+      const all = load('msgs', []);
+      const m = { id: Date.now() + Math.random(), game_id: gameId, author: me().id, name, body, reply_to: replyTo || null, reactions: {}, created_at: new Date().toISOString() };
+      all.push(m); save('msgs', all);
+      bc.postMessage({ msg: m }); listeners.forEach((f) => f({ msg: m }));
+      return m;
+    },
+  };
+}
+
+export function createBackend() {
+  const demo = new URLSearchParams(location.search).has('demo') || !CONFIG.supabaseUrl || !CONFIG.supabaseKey;
+  return demo ? demoBackend() : supabaseBackend();
+}
