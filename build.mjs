@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist');
 const version = Date.now().toString(36);
-const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'none', assetNames: 'a/[name]-[hash]', loader: { '.mp3': 'file', '.woff2': 'file', '.woff': 'empty' } };
+const common = { bundle: true, minify: true, target: 'es2020', legalComments: 'none', assetNames: 'a/[name]-[hash]', loader: { '.webp': 'file', '.svg': 'file', '.mp3': 'file', '.woff2': 'file', '.woff': 'empty' } };
 await build({ ...common, entryPoints: ['src/app.js'], format: 'esm', outfile: 'dist/app.js', define: { __BUILD__: JSON.stringify(version) } });
 await build({ ...common, entryPoints: ['src/style.css'], outfile: 'dist/style.css' });
 for (const f of ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']) cpSync('src/' + f, 'dist/' + f);
@@ -17,7 +17,7 @@ writeFileSync('dist/sw.js', readFileSync('src/sw.js', 'utf8').replace("'rubezhi-
 writeFileSync('dist/version.json', JSON.stringify({ v: version }));
 
 // Один файл без сервера: открыть двойным щелчком и сыграть с ботом
-const inline = { ...common, write: false, loader: { '.mp3': 'dataurl', '.woff2': 'dataurl', '.woff': 'empty' } };
+const inline = { ...common, write: false, loader: { '.webp': 'dataurl', '.svg': 'dataurl', '.mp3': 'dataurl', '.woff2': 'dataurl', '.woff': 'empty' } };
 const js = (await build({ ...inline, entryPoints: ['src/app.js'], format: 'iife', define: { __BUILD__: '"file"' } })).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = (await build({ ...inline, entryPoints: ['src/style.css'], outdir: 'x' })).outputFiles.find((f) => f.path.endsWith('.css')).text;
 writeFileSync('tri-rubezha-bot.html', readFileSync('src/index.html', 'utf8')

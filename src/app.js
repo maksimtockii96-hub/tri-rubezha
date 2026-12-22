@@ -1,12 +1,10 @@
 import * as R from './rules.js';
 import { botAction } from './bot.js';
 import { createBackend } from './net.js';
-import { injectArt } from './art.js';
 import { icon } from './icons.js';
 import { sfx, play, isMuted, setMuted, isMusicOn, setMusic, musicVolume, setMusicVolume, wantMusic } from './sound.js';
 import { chat } from './chat.js';
 
-injectArt();
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev';
 const api = createBackend();
 const $app = document.getElementById('app');
