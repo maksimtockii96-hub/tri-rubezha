@@ -4,14 +4,14 @@ import * as R from '../src/rules.js';
 import { WEIGHTS } from '../src/bot.js';
 import { playMatch, share, runAll, CORES, pc } from './sim.mjs';
 
-const CORE = 'veleslava torvin bear agneya sinitsa jester prince clerk';
+const CORE = 'veleslava torvin bear agneya sinitsa jester prince healer bonesetter';
 export const STYLES = {
-  братство: ['founder', `${CORE} militia*3 lynx*3 archers*3 thrower*2 ola healer*2`, 'horn*2 decoy*2'],
-  лазутчики: ['steward', `${CORE} healer*2 bannerman firebird crows*3 smith knight icemage falconer tower skiers ola`, 'decoy*2 horn burn'],
-  погода: ['seer', `${CORE} healer*2 archers*3 crows*3 icemage falconer ola firebird bannerman skiers`, 'frost*2 rain*2 horn decoy*2'],
-  осада: ['founder', `${CORE} thrower*2 ballista*2 tower engineer*2 archers*3 healer*2 ola firebird`, 'horn*2 decoy*2'],
-  лекари: ['owl', `${CORE} healer*2 firebird ola archers*3 lynx*3 knight smith icemage bannerman`, 'burn horn*2 decoy*2'],
-  звери: ['breaker', `${CORE} shifter*3 lynx*3 smith knight healer*2 crows*3 firebird`, 'brew horn*2 decoy*2'],
+  братство: ['founder', `${CORE} archers*3 sentries*3 thrower*2 lynx*3 clerk ola`, 'horn*3 decoy*2'],
+  лазутчики: ['steward', `${CORE} clerk firebird smith knight icemage falconer tower skiers rider team ola archers*3`, 'decoy*2 horn burn'],
+  погода: ['seer', `${CORE} archers*3 sentries*3 clerk icemage falconer ola firebird thrower*2`, 'frost*2 fog horn*2 decoy*2'],
+  осада: ['founder', `${CORE} clerk thrower*2 ballista*2 tower team engineer*2 archers*3 firebird`, 'horn*2 decoy*2'],
+  лекари: ['owl', `${CORE} clerk firebird ola archers*3 lynx*3 knight smith icemage rider`, 'burn horn*2 decoy*2'],
+  мечи: ['digger', `${CORE} lynx*3 militia*3 smith knight rider skiers firebird clerk ola`, 'horn*2 decoy*2 burn'],
 };
 export function deckOf(style, seat) {
   const [leader, units, specials] = STYLES[style], cards = [];

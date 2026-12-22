@@ -1,9 +1,7 @@
 // Сетевой слой: Supabase (боевой) или демо-режим в localStorage (для проверки без сервера).
 import { createClient } from '@supabase/supabase-js';
 import { CONFIG } from './config.js';
-
-// Таблица партий общая с «Следами древних», поэтому свои партии помечены
-const GAME = 'rubezhi';
+import { GAME } from './rules.js';   // метка своих партий: таблица общая со «Следами древних»
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function makeCode(n = 5) {

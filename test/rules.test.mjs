@@ -4,7 +4,7 @@ import * as R from '../src/rules.js';
 
 const LIST = R.CARDS.flatMap((c) => Array(c.count).fill(c.key));
 const id = (p, key, n = 0) => { let k = -1; for (let i = 0; i < LIST.length; i++) if (LIST[i] === key && ++k === n) return p * 100 + i; throw new Error(key); };
-const P = Object.fromEntries([...R.CARDS, ...R.TOKENS].map((c) => [c.key, c.power]));
+const P = Object.fromEntries(R.CARDS.map((c) => [c.key, c.power]));
 function battle(h0, h1, o = {}) {
   let s = R.newMatch(null);
   s.phase = 'battle'; s.turn = s.starter = 0; s.leaders = o.leaders || ['dawn', 'dawn'];
@@ -47,39 +47,21 @@ test('небесный огонь жжёт всех сильнейших, но �
   assert.ok(s.graves[1].includes(id(1, 'smith')));
 });
 test('жар-птица: порог 10 в ближнем бою', () => {
-  let s = battle([id(0, 'firebird'), id(0, 'smith')], [id(1, 'smith'), id(1, 'shifter')]);
+  let s = battle([id(0, 'firebird'), id(0, 'smith')], [id(1, 'smith'), id(1, 'tower')]);
   s.side[1].rows[0].cards = [id(1, 'lynx')];
   let a = play(s, 0, id(0, 'firebird')); assert.equal(R.sidePower(a, 1), P.lynx);
   s.side[1].rows[0].cards.push(id(1, 'smith')); s.hands[1].shift();
   a = play(s, 0, id(0, 'firebird')); assert.equal(R.sidePower(a, 1), P.lynx);
 });
 test('лекарь возвращает бойца, лекари цепляются, герои и особые не возвращаются', () => {
-  let s = battle([id(0, 'healer', 0), id(0, 'smith')], [id(1, 'tower')]);
-  s.graves[0] = [id(0, 'torvin'), id(0, 'horn'), id(0, 'healer', 1), id(0, 'thrower')];
-  s = play(s, 0, id(0, 'healer', 0)); assert.equal(s.turn, 0); assert.ok(s.pending);
+  let s = battle([id(0, 'healer'), id(0, 'smith')], [id(1, 'tower')]);
+  s.graves[0] = [id(0, 'torvin'), id(0, 'horn'), id(0, 'clerk'), id(0, 'thrower')];
+  s = play(s, 0, id(0, 'healer')); assert.equal(s.turn, 0); assert.ok(s.pending);
   assert.throws(() => R.applyAction(s, 0, { type: 'revive', card: id(0, 'torvin') }));
   assert.throws(() => pass(s, 0));
-  s = R.applyAction(s, 0, { type: 'revive', card: id(0, 'healer', 1) }); assert.ok(s.pending);
+  s = R.applyAction(s, 0, { type: 'revive', card: id(0, 'clerk') }); assert.ok(s.pending);
   s = R.applyAction(s, 0, { type: 'revive', card: id(0, 'thrower') });
-  assert.equal(s.pending, null); assert.equal(s.turn, 1); assert.equal(R.sidePower(s, 0), 2 * P.healer + P.thrower);
-});
-test('сбор берёт из руки и колоды', () => {
-  let s = battle([id(0, 'crows', 0), id(0, 'crows', 1), id(0, 'smith')], [id(1, 'tower')]);
-  s = play(s, 0, id(0, 'crows', 0)); assert.equal(R.sidePower(s, 0), 3 * P.crows); assert.equal(s.hands[0].length, 1);
-});
-test('мститель: дух после огня и в следующем раунде', () => {
-  let s = battle([id(0, 'bannerman'), id(0, 'smith')], [id(1, 'burn'), id(1, 'tower')]);
-  s = play(s, 0, id(0, 'bannerman'));
-  const b = play(s, 1, id(1, 'burn')); assert.equal(R.sidePower(b, 0), 8);
-  s = pass(pass(s, 1), 0); assert.equal(s.phase, 'roundEnd');
-  s = R.applyAction(s, 1, { type: 'next' }); assert.equal(R.sidePower(s, 0), 8);
-});
-test('отвар превращает двоедушников в любом порядке', () => {
-  let s = battle([id(0, 'shifter', 0), id(0, 'shifter', 1), id(0, 'brew'), id(0, 'smith')], [id(1, 'tower')]);
-  s = pass(play(s, 0, id(0, 'shifter', 0)), 1);
-  s = play(s, 0, id(0, 'brew'), { row: 0 }); assert.equal(R.sidePower(s, 0), P.beast + R.BREW_BONUS);
-  assert.throws(() => play(s, 0, id(0, 'horn'), { row: 0 }));
-  s = play(s, 0, id(0, 'shifter', 1)); assert.equal(R.sidePower(s, 0), 2 * (P.beast + R.BREW_BONUS));
+  assert.equal(s.pending, null); assert.equal(s.turn, 1); assert.equal(R.sidePower(s, 0), P.healer + P.clerk + P.thrower);
 });
 test('Ола не удваивает себя и не складывается с рогом', () => {
   let s = battle([id(0, 'ola'), id(0, 'icemage'), id(0, 'horn'), id(0, 'smith')], [id(1, 'tower')]);
@@ -101,7 +83,7 @@ test('вожди', () => {
   assert.match(R.leaderProblem(s, 1), /заблокирована/);
   s.leaders = ['owl', 'dawn']; let a = L()(s); assert.equal(a.peek.cards.length, 2); assert.equal(a.hands[1].length, 1); assert.equal(a.graves[1].length, 1); assert.throws(() => L()({ ...a, turn: 0 }));
   s.leaders[0] = 'seer'; a = L('', 0, { card: id(0, 'fog') })(s); assert.equal(a.weather.length, 1);
-  s.leaders[0] = 'digger'; s.graves[1] = [id(1, 'lynx')]; a = L('', 0, { card: id(1, 'lynx') })(s); assert.equal(a.hands[0].length, 2);
+  s.leaders[0] = 'digger'; s.graves[1] = [id(1, 'engineer')]; a = L('', 0, { card: id(1, 'engineer') })(s); assert.equal(a.hands[0].length, 2);
   s.leaders[0] = 'founder'; s.side[0].rows[2].cards = [id(0, 'tower')]; a = L()(s); assert.equal(R.sidePower(a, 0), 2 * P.tower);
   s.leaders[0] = 'breaker'; s.side[1].rows[2].cards = [id(1, 'thrower', 0), id(1, 'thrower', 1)]; a = L()(s); assert.equal(R.sidePower(a, 1), 0);
   let m = R.newMatch(null);
@@ -132,8 +114,8 @@ test('2000 случайных партий доходят до конца, ка�
           for (const c of s.hands[p]) {
             const d = R.baseCard(c);
             if (d.type === 'unit') d.rows.forEach((row) => opts.push({ type: 'play', card: c, row }));
-            else if (d.kind === 'horn' || d.kind === 'brew') s.side[p].rows.forEach((r, row) => { if (r.special === null && !r.leaderHorn) opts.push({ type: 'play', card: c, row }); });
-            else if (d.kind === 'decoy') s.side[p].rows.forEach((r) => r.cards.forEach((t) => { if (t % 100 !== 90 && R.isPlainUnit(R.baseCard(t))) opts.push({ type: 'play', card: c, target: t }); }));
+            else if (d.kind === 'horn') s.side[p].rows.forEach((r, row) => { if (r.special === null && !r.leaderHorn) opts.push({ type: 'play', card: c, row }); });
+            else if (d.kind === 'decoy') s.side[p].rows.forEach((r) => r.cards.forEach((t) => { if (R.isPlainUnit(R.baseCard(t))) opts.push({ type: 'play', card: c, target: t }); }));
             else opts.push({ type: 'play', card: c });
           }
           if (!R.leaderProblem(s, p)) opts.push({ type: 'leader', card: s.leaders[p] === 'seer' ? pick(R.weatherInDeck(s, p)) : s.leaders[p] === 'digger' ? pick(R.diggable(s, 1 - p)) : undefined });

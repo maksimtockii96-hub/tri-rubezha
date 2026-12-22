@@ -163,7 +163,7 @@ function logo() {
 }
 
 // ---------- Карты ----------
-const KIND = { horn: 'horn', decoy: 'decoy', burn: 'burn', brew: 'brew', frost: 'frost', fog: 'fog', rain: 'rain', clear: 'clear' };
+const KIND = { horn: 'horn', decoy: 'decoy', burn: 'burn', frost: 'frost', fog: 'fog', rain: 'rain', clear: 'clear' };
 const mainAb = (c) => (c.type === 'special' ? KIND[c.kind] : c.ab.find((a) => a !== 'hero') || null);
 const rowIcons = (c) => c.rows.map((r) => icon(R.ROWS[r].key));
 
@@ -256,7 +256,7 @@ function gameItem(g) {
     h('div', { class: 'gi-score' }, st.wins ? `${st.wins[s]} : ${st.wins[1 - s]}` : ''), del);
 }
 async function createGame() {
-  try { const g = await api.createGame(user.name, { game: 'rubezhi', phase: 'waiting' }); location.hash = '#/game/' + g.id; } catch (ex) { toast(ex.message); }
+  try { const g = await api.createGame(user.name, { game: R.GAME, phase: 'waiting' }); location.hash = '#/game/' + g.id; } catch (ex) { toast(ex.message); }
 }
 
 // ---------- Партия: загрузка и синхронизация ----------
@@ -270,13 +270,13 @@ function stopGame() {
   document.title = 'Три рубежа';
 }
 
-const BOT_KEY = 'rubezhi-bot-game-2';
+const BOT_KEY = 'rubezhi-bot-game-3';
 function openBot() {
   if (isBot()) return render();
   stopGame();
   let g = null;
   try { g = JSON.parse(localStorage.getItem(BOT_KEY)); } catch { /* начнём заново */ }
-  if (!g || !g.state || g.state.game !== 'rubezhi') g = { id: BOT_ID, host: 'me', guest: BOT_ID, host_name: 'Ты', guest_name: BOT_NAME, state: R.newMatch(null), version: 1 };
+  if (!g || !g.state || g.state.game !== R.GAME) g = { id: BOT_ID, host: 'me', guest: BOT_ID, host_name: 'Ты', guest_name: BOT_NAME, state: R.newMatch(null), version: 1 };
   setGame(g);
 }
 const saveBot = (g) => { try { localStorage.setItem(BOT_KEY, JSON.stringify(g)); } catch { /* без сохранения */ } };
@@ -301,7 +301,7 @@ async function openGame(id) {
   try {
     const g = await api.getGame(id);
     if (!g) { location.hash = '#/'; toast('Партия не найдена'); return; }
-    if (g.state.game !== 'rubezhi') { location.hash = '#/'; toast('Эта комната из другой игры'); return; }
+    if (g.state.game !== R.GAME) { location.hash = '#/'; toast('Эта комната из другой игры или старой версии. Создай новую'); return; }
     unsub = api.subscribe(id, (row) => setGame(row), onMessage, onTyping);
     const sub = unsub;
     chat.init(user.id,
@@ -388,13 +388,9 @@ function react(prev, next) {
     if (e.t === 'unit') { play('card', t); say(ROW_SOUND[e.row], .45); }
     else if (e.t === 'hero') { play('card', t); say('hero', .6); }
     else if (e.t === 'spy') { play('card', t); say('spy', .6); }
-    else if (e.t === 'muster') say('muster', .5);
     else if (e.t === 'burn') { say('burn', .9); burnt = burnt.concat(e.ids); }
     else if (e.t === 'weather') say(e.kind, .7);
     else if (e.t === 'horn') say('horn', .7);
-    else if (e.t === 'brew') { play('medic', t); t += .3; }
-    else if (e.t === 'beast') say('beast', .3);
-    else if (e.t === 'spirit') say('medic', .4);
     else if (e.t === 'decoy') say('decoy', .4);
     else if (e.t === 'leader') say('leader', .6);
     else if (e.t === 'pass') say('pass', .4);
@@ -510,14 +506,14 @@ function renderLobby() {
 }
 
 // ---------- Сбор колоды ----------
-const DECK_KEY = 'rubezhi-deck-2';
-const READY_DECK = { leader: null, n: { veleslava: 1, torvin: 1, bear: 1, agneya: 1, sinitsa: 1, jester: 1, prince: 1, clerk: 1, healer: 2, lynx: 3, archers: 3, thrower: 2, crows: 3, drummer: 1, engineer: 1, ola: 1, firebird: 1, bannerman: 1, skiers: 1, smith: 1, horn: 2, decoy: 2, burn: 1, frost: 1, fog: 1, rain: 1, clear: 1 } };
+const DECK_KEY = 'rubezhi-deck-3';
+const READY_DECK = { leader: null, n: { veleslava: 1, torvin: 1, bear: 1, agneya: 1, sinitsa: 1, jester: 1, prince: 1, clerk: 1, healer: 1, bonesetter: 1, lynx: 3, archers: 3, thrower: 2, drummer: 1, engineer: 1, ola: 1, firebird: 1, skiers: 1, smith: 1, horn: 2, decoy: 2, burn: 1, frost: 1, fog: 1, rain: 1, clear: 1 } };
 let draft = null, tab = 'all', lastPicked = null;
 function loadDraft() {
   if (draft) return draft;
   try { draft = JSON.parse(localStorage.getItem(DECK_KEY)); } catch { /* возьмём готовую */ }
   if (!draft || !draft.n) draft = structuredClone(READY_DECK);
-  for (const k of Object.keys(draft.n)) { const c = R.cardByKey(k); if (!c || c.token) delete draft.n[k]; else draft.n[k] = Math.max(0, Math.min(c.count, draft.n[k])); }
+  for (const k of Object.keys(draft.n)) { const c = R.cardByKey(k); if (!c) delete draft.n[k]; else draft.n[k] = Math.max(0, Math.min(c.count, draft.n[k])); }
   if (!R.leaderByKey(draft.leader)) draft.leader = null;
   return draft;
 }
@@ -598,8 +594,8 @@ function targetsFor(st, id) {
   if (id === null || st.turn !== seat || st.pending || busy) return t;
   const c = R.baseCard(id);
   if (c.type === 'unit') { const s = c.ab.includes('spy') ? 1 - seat : seat; c.rows.forEach((r) => t.rows.add(s + ':' + r)); }
-  else if (c.kind === 'horn' || c.kind === 'brew') st.side[seat].rows.forEach((r, i) => { if (r.special === null && !r.leaderHorn) t.rows.add(seat + ':' + i); });
-  else if (c.kind === 'decoy') st.side[seat].rows.forEach((r) => r.cards.forEach((x) => { if (R.isPlainUnit(R.baseCard(x)) && x % 100 !== 90) t.cards.add(x); }));
+  else if (c.kind === 'horn') st.side[seat].rows.forEach((r, i) => { if (r.special === null && !r.leaderHorn) t.rows.add(seat + ':' + i); });
+  else if (c.kind === 'decoy') st.side[seat].rows.forEach((r) => r.cards.forEach((x) => { if (R.isPlainUnit(R.baseCard(x))) t.cards.add(x); }));
   else t.any = true;
   return t;
 }
@@ -631,7 +627,7 @@ function rowEl(st, p, r, t) {
     h('div', { class: 'rspecial' + (pw.horn ? ' lit' : '') },
       row.special !== null ? cardEl(R.baseCard(row.special), { hover: true, onclick: put ? null : () => openModal({ type: 'card', card: R.baseCard(row.special) }) }) : row.leaderHorn ? h('div', { class: 'lh', title: 'Удвоено вождём' }, icon('horn')) : icon('horn', 'ghost')),
     h('div', { class: 'rcards' }, row.cards.map((id, i) => {
-      const c = R.cardOf(st, id), tgt = t.cards.has(id), x = pw.cards[i];
+      const c = R.baseCard(id), tgt = t.cards.has(id), x = pw.cards[i];
       return h('div', { class: 'slot' }, cardEl(c, {
         id, power: x.power, hover: true, cls: (fresh.has(id) ? 'fresh ' : '') + (tgt ? 'pick' : ''),
         onclick: tgt ? (e) => { e.stopPropagation(); act({ type: 'play', card: selected, target: id }); } : put ? null : () => openModal({ type: 'card', card: c, power: x.power }),
@@ -653,10 +649,7 @@ function eventText(e, st) {
     if (x.t === 'burn') s += x.keys.length ? `. Сгорели: ${x.keys.map((k) => R.cardByKey(k).name).join(', ')}` : '. Сжигать было некого';
     if (x.t === 'draw') s += `. Взято карт: ${x.n}`;
     if (x.t === 'discard') s += `. ${x.seat === seat ? 'Из твоей руки' : 'Из руки соперника'} ушла в сброс карта ${R.baseCard(x.id).name}`;
-    if (x.t === 'muster') s += `. Собралось ещё: ${x.n}`;
     if (x.t === 'decoy') s += `. ${nm(x.key)} снова в руке`;
-    if (x.t === 'spirit') s += '. Пришёл Дух знаменосца';
-    if (x.t === 'beast') s += '. Двоедушник стал Лютым зверем';
     if (x.t === 'banner' && x.n) s += `. ${x.seat === seat ? 'Ты берёшь' : oppName() + ' берёт'} карту за победу в раунде`;
     if (x.t === 'pass' && x.auto) s += `. ${x.seat === seat ? 'У тебя' : 'У соперника'} кончились карты`;
     if (x.t === 'end') s += `. Раунд: ${x.winner === null ? 'ничья' : x.winner === seat ? 'за тобой' : 'за соперником'}`;
@@ -782,7 +775,7 @@ function endModal(st) {
 
 function rulesModal() {
   const abil = (o) => Object.entries(o).map(([k, [n, t]]) => h('p', { class: 'ab-row' }, h('span', { class: 'ab ab-' + k }, icon(k)), h('span', null, h('b', null, n + '. '), t)));
-  const names = { horn: 'Боевой рог', decoy: 'Соломенный воин', burn: 'Небесный огонь', brew: 'Лунный отвар', frost: 'Лютый мороз', fog: 'Молочный туман', rain: 'Косой ливень', clear: 'Ясное утро' };
+  const names = { horn: 'Боевой рог', decoy: 'Соломенный воин', burn: 'Небесный огонь', frost: 'Лютый мороз', fog: 'Молочный туман', rain: 'Косой ливень', clear: 'Ясное утро' };
   return win('rules', h('h2', null, 'Правила'),
     h('p', null, 'Цель: выиграть два раунда. У каждого две жизни, проигранный раунд забирает одну, ничья забирает по одной у обоих.'),
     h('h3', null, 'Перед боем'),

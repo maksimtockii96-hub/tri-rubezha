@@ -1,6 +1,5 @@
 // Звуки: мелкие (чат, часы, тасовка) синтезируются в браузере, боевые и музыка лежат в audio/.
 import musicUrl from './audio/music.mp3';
-import u_beast from './audio/beast.mp3';
 import u_burn from './audio/burn.mp3';
 import u_card from './audio/card.mp3';
 import u_clear from './audio/clear.mp3';
@@ -14,7 +13,6 @@ import u_leader from './audio/leader.mp3';
 import u_lose from './audio/lose.mp3';
 import u_medic from './audio/medic.mp3';
 import u_melee from './audio/melee.mp3';
-import u_muster from './audio/muster.mp3';
 import u_pass from './audio/pass.mp3';
 import u_rain from './audio/rain.mp3';
 import u_ranged from './audio/ranged.mp3';
@@ -24,7 +22,7 @@ import u_start from './audio/start.mp3';
 import u_turn from './audio/turn.mp3';
 import u_victory from './audio/victory.mp3';
 import u_win from './audio/win.mp3';
-const URLS = { beast: u_beast, burn: u_burn, card: u_card, clear: u_clear, decoy: u_decoy, defeat: u_defeat, fog: u_fog, frost: u_frost, hero: u_hero, horn: u_horn, leader: u_leader, lose: u_lose, medic: u_medic, melee: u_melee, muster: u_muster, pass: u_pass, rain: u_rain, ranged: u_ranged, siege: u_siege, spy: u_spy, start: u_start, turn: u_turn, victory: u_victory, win: u_win };
+const URLS = { burn: u_burn, card: u_card, clear: u_clear, decoy: u_decoy, defeat: u_defeat, fog: u_fog, frost: u_frost, hero: u_hero, horn: u_horn, leader: u_leader, lose: u_lose, medic: u_medic, melee: u_melee, pass: u_pass, rain: u_rain, ranged: u_ranged, siege: u_siege, spy: u_spy, start: u_start, turn: u_turn, victory: u_victory, win: u_win };
 let ctx = null;
 let muted = localStorage.getItem('rub-muted') === '1';
 let chatMuted = localStorage.getItem('rub-chatMuted') === '1';

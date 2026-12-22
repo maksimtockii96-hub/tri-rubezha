@@ -9,16 +9,16 @@ export function botDeck(seat) {
   const ids = R.poolIds(seat);
   const score = (id) => {
     const c = R.baseCard(id); const a = (k) => c.ab.includes(k);
-    return c.power + (a('hero') ? 5 : 0) + (a('spy') ? 14 : 0) + (a('medic') ? 6 : 0) + (a('bond') ? 5 : 0) + (a('muster') ? 5 : 0) + (a('horn') ? 5 : 0) + (a('burnRow') ? 3 : 0) + (a('avenger') ? 6 : 0) + (a('morale') ? 3 : 0) + (a('shifter') ? 2 : 0) + Math.random() * 3;
+    return c.power + (a('hero') ? 5 : 0) + (a('spy') ? 14 : 0) + (a('medic') ? 6 : 0) + (a('bond') ? 5 : 0) + (a('horn') ? 5 : 0) + (a('burnRow') ? 3 : 0) + (a('morale') ? 3 : 0) + Math.random() * 3;
   };
   const units = ids.filter((x) => R.baseCard(x).type === 'unit').sort((a, b) => score(b) - score(a)).slice(0, 26);
-  const want = { horn: 2, decoy: 2, burn: 1, frost: 1, fog: 1, rain: 1, clear: 1, brew: 1 };
+  const want = { horn: 2, decoy: 2, burn: 1, frost: 1, fog: 1, rain: 1, clear: 1 };
   const specials = ids.filter((x) => { const c = R.baseCard(x); return c.type === 'special' && want[c.kind]-- > 0; });
   return { type: 'deck', leader, cards: [...units, ...specials] };
 }
 
 // Веса оценки хода подобраны партиями бота против самого себя (tools/tune.mjs)
-export const WEIGHTS = { spy: 20, hero: 7, medic: 5, bond: 1.7, avenger: 6.2, special: 2.2, weather: 3.2, burn: 7.7, decoySpy: 22.3, leader: 1.1, digger: 8.8, stopLead: 11, stopLag: 21.5, keep: 2.2, lateLag: 12, idle: 2, tempo: -2 };
+export const WEIGHTS = { spy: 20, hero: 7, medic: 5, bond: 1.7, special: 2.2, weather: 3.2, burn: 7.7, decoySpy: 22.3, leader: 1.1, digger: 8.8, stopLead: 11, stopLag: 21.5, keep: 2.2, lateLag: 12, idle: 2, tempo: -2 };
 
 function options(s, p) {
   if (s.pending) return R.revivable(s, p).flatMap((c) => R.baseCard(c).rows.map((row) => ({ type: 'revive', card: c, row })));
@@ -26,8 +26,8 @@ function options(s, p) {
   for (const card of s.hands[p]) {
     const c = R.baseCard(card);
     if (c.type === 'unit') c.rows.forEach((row) => out.push({ type: 'play', card, row }));
-    else if (c.kind === 'horn' || c.kind === 'brew') s.side[p].rows.forEach((r, row) => { if (r.special === null && !r.leaderHorn) out.push({ type: 'play', card, row }); });
-    else if (c.kind === 'decoy') s.side[p].rows.forEach((r) => r.cards.forEach((target) => { if (target % 100 !== 90 && R.isPlainUnit(R.baseCard(target))) out.push({ type: 'play', card, target }); }));
+    else if (c.kind === 'horn') s.side[p].rows.forEach((r, row) => { if (r.special === null && !r.leaderHorn) out.push({ type: 'play', card, row }); });
+    else if (c.kind === 'decoy') s.side[p].rows.forEach((r) => r.cards.forEach((target) => { if (R.isPlainUnit(R.baseCard(target))) out.push({ type: 'play', card, target }); }));
     else out.push({ type: 'play', card });
   }
   if (!R.leaderProblem(s, p)) {
@@ -42,9 +42,8 @@ function options(s, p) {
 // Насколько карту жалко отдавать перед боем
 function keepValue(id, hand) {
   const c = R.baseCard(id), n = hand.filter((x) => R.baseCard(x).key === c.key).length, a = (k) => c.ab.includes(k);
-  if (c.type === 'special') return c.kind in R.WEATHER_ROW || c.kind === 'clear' ? 3 : c.kind === 'brew' ? 4 : 8;
-  if (a('hero') || a('spy') || a('medic') || a('horn') || a('avenger')) return 12;
-  if (a('muster')) return n > 1 ? 0 : 7;
+  if (c.type === 'special') return c.kind in R.WEATHER_ROW || c.kind === 'clear' ? 3 : 8;
+  if (a('hero') || a('spy') || a('medic') || a('horn')) return 12;
   if (a('bond')) return c.power * n;
   return c.power + (a('morale') ? 3 : 0);
 }
@@ -88,7 +87,6 @@ export function botAction(s, p, W = WEIGHTS) {
       if (c.ab.includes('hero')) v -= W.hero;
       if (c.ab.includes('medic') && !s.pending) v += R.revivable(s, p).length ? W.medic : -W.medic;
       if (c.ab.includes('bond') && s.hands[p].some((x) => x !== a.card && R.baseCard(x).key === c.key)) v += W.bond;
-      if (c.ab.includes('avenger')) v += W.avenger;
       if (c.type === 'special') v -= c.kind in R.WEATHER_ROW ? W.weather : c.kind === 'burn' ? W.burn : W.special;
       else v += W.tempo;
       if (c.kind === 'decoy' && R.baseCard(a.target).ab.includes('spy')) v += W.decoySpy;

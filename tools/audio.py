@@ -142,8 +142,6 @@ def sounds():
     save('decoy', seq(.6, *[(i * .06, filt(noise(.08), [1500, 6000], 'band') * env(.08), .5) for i in range(4)], (.27, thump, .9)), .5)
     t = tt(1.3); f = 95 + 60 * np.sin(np.pi * t / 1.3); ph = 2 * np.pi * np.cumsum(f * (1 + .04 * np.sin(2 * np.pi * 27 * t))) / SR
     grow = filt(sum(np.sin(k * ph) / k ** .6 for k in range(1, 20)) + noise(1.3) * .7, [120, 1100], 'band') * np.clip(t / .15, 0, 1) * np.clip((1.3 - t) / .5, 0, 1) * (.6 + .4 * np.sin(2 * np.pi * 27 * t))
-    save('beast', verb(grow, 1, .3), .7)
-    save('muster', verb(seq(1.2, *[(i * .13, thump, .8) for i in range(3)], *[(.05 + i * .2, filt(ring([620 - 40 * i, 980], .16, 9) * np.sign(np.sin(2 * np.pi * 85 * tt(.16))), [500, 2600], 'band'), .5) for i in range(3)]), .8, .25), .6)
     save('leader', verb(seq(1.8, (0, drum(.6, 70), .9), (.22, drum(.6, 70), .9), (.44, horn([('A3', .22), ('D4', .6)]), .35)), 1.8, .45), .7)
     save('pass', verb(seq(.9, (0, drum(.5, 75), .8), (.2, drum(.5, 62), .7)), .9, .3), .55)
     save('turn', verb(seq(.9, (0, pluck(hz('A4'), .7, .6), .5), (.12, pluck(hz('D5'), .8, .6), .5)), 1, .3), .4)
