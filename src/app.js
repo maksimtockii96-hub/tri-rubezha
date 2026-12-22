@@ -272,7 +272,7 @@ function stopGame() {
   document.title = 'Три рубежа';
 }
 
-const BOT_KEY = 'rubezhi-bot-game';
+const BOT_KEY = 'rubezhi-bot-game-2';
 function openBot() {
   if (isBot()) return render();
   stopGame();
@@ -512,7 +512,7 @@ function renderLobby() {
 }
 
 // ---------- Сбор колоды ----------
-const DECK_KEY = 'rubezhi-deck';
+const DECK_KEY = 'rubezhi-deck-2';
 const READY_DECK = { leader: null, n: { veleslava: 1, torvin: 1, bear: 1, agneya: 1, sinitsa: 1, jester: 1, prince: 1, clerk: 1, healer: 2, lynx: 3, archers: 3, thrower: 2, crows: 3, drummer: 1, engineer: 1, ola: 1, firebird: 1, bannerman: 1, skiers: 1, smith: 1, horn: 2, decoy: 2, burn: 1, frost: 1, fog: 1, rain: 1, clear: 1 } };
 let draft = null, tab = 'all', lastPicked = null;
 function loadDraft() {
@@ -586,9 +586,9 @@ function renderBuild() {
 
 // ---------- Обмен карт перед боем ----------
 function renderPrep() {
-  const st = game.state, ready = st.ready[seat], left = R.SWAPS - st.swaps[seat];
+  const st = game.state, ready = st.ready[seat], left = R.swapsOf(st, seat) - st.swaps[seat];
   mount(h('div', { class: 'screen prep' }, topbar('Твои 10 карт'),
-    h('p', { class: 'prep-hint' }, ready ? `Ждём, пока ${oppName()} посмотрит свои карты…` : left ? `Можно заменить ${left === 2 ? 'две карты' : 'ещё одну карту'}: нажми на карту. Взамен придёт случайная из колоды.` : 'Замены кончились. В бой!'),
+    h('p', { class: 'prep-hint' }, ready ? `Ждём, пока ${oppName()} посмотрит свои карты…` : left ? `Можно заменить ${left === 1 ? 'одну карту' : `${left} карты`}: нажми на карту. Взамен придёт случайная из колоды.` : 'Замены кончились. В бой!'),
     h('div', { class: 'prep-cards' }, st.hands[seat].map((id) => { const c = R.baseCard(id); return cardEl(c, { size: 'tile', id, cls: ready || !left ? 'still' : '', onclick: ready ? null : () => openModal({ type: 'swap', id, card: c }) }); })),
     ready ? null : h('button', { class: 'btn primary big go', onclick: () => act({ type: 'ready' }) }, left ? 'Оставить как есть, в бой' : 'В бой'),
     ...overlays()));
@@ -654,6 +654,7 @@ function eventText(e, st) {
   for (const x of e.items) {
     if (x.t === 'burn') s += x.keys.length ? `. Сгорели: ${x.keys.map((k) => R.cardByKey(k).name).join(', ')}` : '. Сжигать было некого';
     if (x.t === 'draw') s += `. Взято карт: ${x.n}`;
+    if (x.t === 'discard') s += `. ${x.seat === seat ? 'Из твоей руки' : 'Из руки соперника'} ушла в сброс карта ${R.baseCard(x.id).name}`;
     if (x.t === 'muster') s += `. Собралось ещё: ${x.n}`;
     if (x.t === 'decoy') s += `. ${nm(x.key)} снова в руке`;
     if (x.t === 'spirit') s += '. Пришёл Дух знаменосца';
@@ -735,7 +736,7 @@ function chooseModal(title, ids, done, cancel) {
 function useLeader() {
   const st = game.state, key = st.leaders[seat];
   if (key === 'seer') return openModal({ type: 'pick', title: 'Какую погоду позвать?', ids: R.weatherInDeck(st, seat) });
-  if (key === 'digger') return openModal({ type: 'pick', title: 'Кого забрать из сброса соперника?', ids: R.revivable(st, 1 - seat) });
+  if (key === 'digger') return openModal({ type: 'pick', title: 'Кого забрать из сброса соперника?', ids: R.diggable(st, 1 - seat) });
   modal = null; act({ type: 'leader' });
 }
 function modalView() {
@@ -744,7 +745,7 @@ function modalView() {
   switch (modal.type) {
     case 'rules': return rulesModal();
     case 'card': return win('card-view', ...cardInfo(modal.card, modal.power), close());
-    case 'swap': return st.phase !== 'prep' ? null : win('card-view', ...cardInfo(modal.card), h('div', { class: 'modal-actions' }, close('Оставить'), st.swaps[seat] < R.SWAPS ? h('button', { class: 'btn primary', onclick: () => { const id = modal.id; modal = null; play('card'); act({ type: 'swap', card: id }); } }, 'Заменить') : null));
+    case 'swap': return st.phase !== 'prep' ? null : win('card-view', ...cardInfo(modal.card), h('div', { class: 'modal-actions' }, close('Оставить'), st.swaps[seat] < R.swapsOf(st, seat) ? h('button', { class: 'btn primary', onclick: () => { const id = modal.id; modal = null; play('card'); act({ type: 'swap', card: id }); } }, 'Заменить') : null));
     case 'pick': return chooseModal(modal.title, modal.ids, (id) => { modal = null; act({ type: 'leader', card: id }); }, closeModal);
     case 'pass': return st.phase !== 'battle' || st.turn !== seat ? null : win('', h('h2', null, 'Спасовать?'), h('p', null, st.passed[1 - seat] ? 'Соперник уже спасовал, раунд сразу закончится.' : 'До конца раунда ты больше не сможешь ходить, а соперник сможет.'),
       h('p', null, `Сейчас ${R.sidePower(st, seat)} : ${R.sidePower(st, 1 - seat)}.`),
@@ -787,7 +788,7 @@ function rulesModal() {
   return win('rules', h('h2', null, 'Правила'),
     h('p', null, 'Цель: выиграть два раунда. У каждого две жизни, проигранный раунд забирает одну, ничья забирает по одной у обоих.'),
     h('h3', null, 'Перед боем'),
-    h('p', null, `Каждый выбирает вождя и собирает колоду из одинакового набора: не меньше ${R.MIN_UNITS} бойцов и не больше ${R.MAX_SPECIALS} особых карт. Когда готовы оба, каждому случайно сдаётся ${R.HAND_SIZE} карт. Две из них можно заменить. Этой руки должно хватить на всю партию.`),
+    h('p', null, `Каждый выбирает вождя и собирает колоду из одинакового набора: не меньше ${R.MIN_UNITS} бойцов и не больше ${R.MAX_SPECIALS} особых карт. Когда готовы оба, каждому случайно сдаётся ${R.HAND_SIZE} карт. ${R.SWAPS} из них можно заменить, а тому, кто ходит первым, ${R.SWAPS + R.FIRST_SWAPS}: ходить вторым немного выгоднее. Некоторые вожди меняют это число. Этой руки должно хватить на всю партию.`),
     h('h3', null, 'Ход'),
     h('p', null, 'Ходите по очереди: одна карта, способность вождя или пас. Спасовал, значит до конца раунда больше не ходишь. Когда спасовали оба, выигрывает тот, у кого больше сила на столе. Потом стол очищается.'),
     h('p', null, 'Победитель раунда берёт одну карту из колоды и начинает следующий раунд. После ничьей начинает тот, кто в прошлый раз ходил вторым.'),

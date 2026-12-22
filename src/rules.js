@@ -8,7 +8,12 @@ export const ROWS = [
 ];
 export const HAND_SIZE = 10;
 export const SWAPS = 2;
+export const FIRST_SWAPS = 1; // тому, кто ходит первым: ходить вторым выгоднее
+export const BREW_BONUS = 5;
+export const MORALE_BONUS = 1;
 export const BURN_LIMIT = 10;
+export const DIG_MAX = 5;
+export const BEAST = 18;
 
 // ab: hero, spy, medic, bond, muster, morale, horn, burnRow, agile, avenger, shifter
 const U = (key, name, power, row, ab, count, text) => ({ key, name, power, rows: Array.isArray(row) ? row : [row], ab: ab ? ab.split(' ') : [], count, text, type: 'unit' });
@@ -20,38 +25,38 @@ export const CARDS = [
   U('torvin', 'Торвин Молчаливый', 10, 0, 'hero', 1, 'Командует жестами. За двадцать лет войско ни разу не переспросило.'),
   U('bear', 'Бурый Князь', 13, 0, 'hero', 1, 'Хозяин северного леса. В политику не лезет, но границу помечает лично.'),
   U('agneya', 'Агнея Пепельная', 10, 1, 'hero', 1, 'Сожгла башню своего учителя. Говорит, что случайно. Все три раза.'),
-  U('sinitsa', 'Матушка Синица', 6, 1, 'hero medic', 1, 'Поставит на ноги любого. Потом ещё и накормит.'),
+  U('sinitsa', 'Матушка Синица', 2, 1, 'hero medic', 1, 'Поставит на ноги любого. Потом ещё и накормит.'),
   // Лазутчики
-  U('jester', 'Бродячий скоморох', 4, 0, 'spy', 1, 'Смешит чужой лагерь, а считает в нём копья.'),
-  U('prince', 'Беглый княжич', 6, 0, 'spy', 1, 'Перебежал к врагу со всей свитой и всей перепиской.'),
-  U('clerk', 'Писарь Лукьян', 1, 2, 'spy', 1, 'Переписывает чужие приказы красивым почерком и с ошибками.'),
+  U('jester', 'Бродячий скоморох', 10, 0, 'spy', 1, 'Смешит чужой лагерь, а считает в нём копья.'),
+  U('prince', 'Беглый княжич', 11, 0, 'spy', 1, 'Перебежал к врагу со всей свитой и всей перепиской.'),
+  U('clerk', 'Писарь Лукьян', 9, 2, 'spy', 1, 'Переписывает чужие приказы красивым почерком и с ошибками.'),
   // Лекари
-  U('healer', 'Полевая лекарка', 4, 1, 'medic', 2, 'Две вещи у неё всегда с собой: игла и тяжёлая рука.'),
+  U('healer', 'Полевая лекарка', 2, 1, 'medic', 2, 'Две вещи у неё всегда с собой: игла и тяжёлая рука.'),
   // Братство
-  U('militia', 'Ополченцы с вилами', 2, 0, 'bond', 3, 'Поодиночке крестьяне. Вместе уже событие.'),
+  U('militia', 'Ополченцы с вилами', 5, 0, 'bond', 3, 'Поодиночке крестьяне. Вместе уже событие.'),
   U('lynx', 'Рысья стража', 4, 0, 'bond', 3, 'Ходят бесшумно, дерутся парами, спят по очереди.'),
   U('archers', 'Лучницы Инейного бора', 5, 1, 'bond', 3, 'Первая стрела показывает ветер. Вторая уже не промахнётся.'),
   U('thrower', 'Камнемёт «Упрямец»', 7, 2, 'bond', 2, 'Кидает то, что рядом лежит. Не стойте рядом.'),
   // Сбор
   U('crows', 'Вороньи всадницы', 3, 1, 'muster', 3, 'Где села одна, жди ещё двух.'),
   // Поддержка
-  U('drummer', 'Барабанщик Гром', 1, 0, 'morale', 1, 'Сражаться не умеет. Зато под него умеют все остальные.'),
-  U('engineer', 'Мастер осады', 2, 2, 'morale', 2, 'Подкрутит, подмажет, стукнет. Поедет.'),
+  U('drummer', 'Барабанщик Гром', 5, 0, 'morale', 1, 'Сражаться не умеет. Зато под него умеют все остальные.'),
+  U('engineer', 'Мастер осады', 4, 2, 'morale', 2, 'Подкрутит, подмажет, стукнет. Поедет.'),
   U('ola', 'Сказительница Ола', 2, 1, 'horn', 1, 'После её песен даже повара просятся в первый ряд.'),
-  U('firebird', 'Жар-птица', 6, 1, 'burnRow', 1, 'Перо греет дом целую зиму. Целиком птица греет сильнее.'),
-  U('skiers', 'Лыжный дозор', 5, [0, 1], 'agile', 1, 'Сегодня с луком, завтра с топором. Лыжи не снимают.'),
+  U('firebird', 'Жар-птица', 5, 1, 'burnRow', 1, 'Перо греет дом целую зиму. Целиком птица греет сильнее.'),
+  U('skiers', 'Лыжный дозор', 7, [0, 1], 'agile', 1, 'Сегодня с луком, завтра с топором. Лыжи не снимают.'),
   U('bannerman', 'Старый знаменосец', 1, 0, 'avenger', 1, 'Уронить знамя он не сумел даже после смерти.'),
-  U('shifter', 'Двоедушник', 4, 0, 'shifter', 2, 'Днём пасёт овец. Ночью овцы волнуются.'),
+  U('shifter', 'Двоедушник', 9, 0, 'shifter', 3, 'Днём пасёт овец. Ночью овцы волнуются.'),
   // Обычные
-  U('smith', 'Кузнец Добрыня Молот', 6, 0, '', 1, 'Меч для него слишком лёгкий.'),
-  U('knight', 'Рыцарь Снежной Розы', 5, 0, '', 1, 'Дал обет не отступать. Другой обет, не ворчать, не осилил.'),
-  U('falconer', 'Охотница с соколом', 5, 1, '', 1, 'Сокол видит, она стреляет, ужин общий.'),
-  U('icemage', 'Ледовый чародей', 6, 1, '', 1, 'Борода замёрзла в юности. С тех пор не бреется.'),
-  U('tower', 'Осадная башня', 6, 2, '', 1, 'Четыре этажа, один вход и ни одного удобства.'),
+  U('smith', 'Кузнец Добрыня Молот', 9, 0, '', 1, 'Меч для него слишком лёгкий.'),
+  U('knight', 'Рыцарь Снежной Розы', 9, 0, '', 1, 'Дал обет не отступать. Другой обет, не ворчать, не осилил.'),
+  U('falconer', 'Охотница с соколом', 8, 1, '', 1, 'Сокол видит, она стреляет, ужин общий.'),
+  U('icemage', 'Ледовый чародей', 7, 1, '', 1, 'Борода замёрзла в юности. С тех пор не бреется.'),
+  U('tower', 'Осадная башня', 9, 2, '', 1, 'Четыре этажа, один вход и ни одного удобства.'),
   U('ballista', 'Тяжёлый самострел', 6, 2, '', 2, 'Стрела размером с оглоблю. Иногда это и есть оглобля.'),
   // Особые
   S('horn', 'Боевой рог', 'horn', 3, 'Слышно за три долины. Соседи жалуются.'),
-  S('decoy', 'Соломенный воин', 'decoy', 3, 'Стоит ровно, приказы не обсуждает.'),
+  S('decoy', 'Соломенный воин', 'decoy', 2, 'Стоит ровно, приказы не обсуждает.'),
   S('burn', 'Небесный огонь', 'burn', 2, 'Падает на самых высоких.'),
   S('brew', 'Лунный отвар', 'brew', 1, 'Горчит. Потом рычит.'),
   S('frost', 'Лютый мороз', 'frost', 2, 'Сталь липнет к рукам, руки к стали.'),
@@ -62,7 +67,7 @@ export const CARDS = [
 // Карты, которых нет в колоде: появляются по ходу боя
 export const TOKENS = [
   { ...U('spirit', 'Дух знаменосца', 8, 0, '', 0, 'Знамя снова поднято.'), token: true },
-  { ...U('beast', 'Лютый зверь', 10, 0, '', 0, 'Овцы были правы.'), token: true },
+  { ...U('beast', 'Лютый зверь', BEAST, 0, '', 0, 'Овцы были правы.'), token: true },
 ];
 const BY_KEY = Object.fromEntries([...CARDS, ...TOKENS].map((c) => [c.key, c]));
 export const cardByKey = (k) => BY_KEY[k];
@@ -78,13 +83,13 @@ export const ABILITIES = {
   burnRow: ['Пожар', `Сжигает сильнейших бойцов соперника в ближнем бою, если его ряд набрал ${BURN_LIMIT} или больше.`],
   agile: ['Проворство', 'Сам выбираешь ряд: ближний или дальний бой.'],
   avenger: ['Мститель', 'Когда карта погибает или заканчивается раунд, на её место приходит Дух знаменосца силой 8.'],
-  shifter: ['Оборотень', 'Рядом с лунным отваром превращается в Лютого зверя силой 10.'],
+  shifter: ['Оборотень', `Рядом с лунным отваром превращается в Лютого зверя силой ${BEAST}.`],
 };
 export const SPECIALS = {
   horn: ['Усиление ряда', 'Удваивает силу всех обычных бойцов в одном твоём ряду. В ряду помещается одна такая карта.'],
   decoy: ['Подмена', 'Ставишь вместо своего бойца на столе, а его забираешь в руку. Можно забрать и чужого лазутчика.'],
   burn: ['Казнь сильнейших', 'Уничтожает самых сильных обычных бойцов на всём столе. Своих тоже.'],
-  brew: ['Превращение', 'Ставится на ряд, как рог. Двоедушники в этом ряду становятся Лютыми зверями силой 10.'],
+  brew: ['Превращение', `Ставится на ряд, как рог. Двоедушники в этом ряду становятся Лютыми зверями силой ${BEAST}, остальные обычные бойцы получают +${BREW_BONUS}.`],
   frost: ['Погода: ближний бой', 'Сила всех обычных бойцов ближнего боя у обоих игроков падает до 1.'],
   fog: ['Погода: дальний бой', 'Сила всех обычных бойцов дальнего боя у обоих игроков падает до 1.'],
   rain: ['Погода: осада', 'Сила всех осадных машин у обоих игроков падает до 1.'],
@@ -95,13 +100,13 @@ const isWeather = (k) => k in WEATHER_ROW;
 
 export const LEADERS = [
   { key: 'seer', name: 'Ведунья Забава', title: 'слышит погоду', text: 'Раз за партию: выбери любую погоду из своей колоды и сразу сыграй её.' },
-  { key: 'dawn', name: 'Светлан Ранний', title: 'встречает солнце', text: 'Раз за партию: убери со стола всю погоду.' },
+  { key: 'dawn', name: 'Светлан Ранний', title: 'встречает солнце', swaps: 3, text: 'Раз за партию: убери со стола всю погоду и возьми карту из колоды. Перед боем меняешь 3 карты вместо 2.' },
   { key: 'founder', name: 'Литейщица Рогнеда', title: 'хозяйка мастерских', text: 'Раз за партию: удвой силу своего осадного ряда, если там ещё нет рога.' },
-  { key: 'breaker', name: 'Воевода Крутояр', title: 'ломает машины', text: `Раз за партию: сожги сильнейшие машины соперника, если его осадный ряд набрал ${BURN_LIMIT} или больше.` },
+  { key: 'breaker', name: 'Воевода Крутояр', title: 'ломает машины', swaps: 3, text: `Раз за партию: сожги сильнейшие машины соперника, если его осадный ряд набрал ${BURN_LIMIT} или больше. Перед боем меняешь 3 карты вместо 2.` },
   { key: 'judge', name: 'Безмолвный Судья', title: 'запрещает', passive: true, text: 'Действует всю партию: способность вождя соперника заблокирована.' },
-  { key: 'owl', name: 'Княгиня Сова', title: 'видит в темноте', text: 'Раз за партию: посмотри 3 случайные карты в руке соперника.' },
-  { key: 'digger', name: 'Гробокоп Мирон', title: 'никого не забывает', text: 'Раз за партию: забери в руку обычного бойца из сброса соперника.' },
-  { key: 'steward', name: 'Ключница Пава', title: 'всё припасла', passive: true, text: 'Действует сразу: начинаешь партию с 11 картами вместо 10.' },
+  { key: 'owl', name: 'Княгиня Сова', title: 'видит в темноте', text: 'Раз за партию: посмотри 3 случайные карты в руке соперника. Самый слабый боец из них уходит в его сброс.' },
+  { key: 'digger', name: 'Гробокоп Мирон', title: 'никого не забывает', text: `Раз за партию: забери в руку обычного бойца силой до ${DIG_MAX} из сброса соперника. Лазутчиков и лекарей брать нельзя.` },
+  { key: 'steward', name: 'Ключница Пава', title: 'всё припасла', passive: true, swaps: 1, text: 'Действует сразу: начинаешь партию с 11 картами вместо 10, но перед боем меняешь только 1 карту.' },
 ];
 export const leaderByKey = (k) => LEADERS.find((l) => l.key === k);
 
@@ -168,12 +173,14 @@ export function rowPower(s, seat, r) {
   const cs = row.cards.map((id) => ({ id, c: cardOf(s, id) }));
   const weather = s.weather.some((id) => WEATHER_ROW[baseCard(id).key] === r);
   const bigHorn = row.leaderHorn || (row.special !== null && baseCard(row.special).key === 'horn');
+  const brew = row.special !== null && baseCard(row.special).key === 'brew';
   const cards = cs.map(({ id, c }) => {
     if (c.type !== 'unit') return { id, power: 0, base: 0 };
     if (has(c, 'hero')) return { id, power: c.power, base: c.power };
     let p = weather ? Math.min(c.power, 1) : c.power;
     if (has(c, 'bond')) p *= cs.filter((x) => x.c.key === c.key).length;
-    p += cs.filter((x) => x.id !== id && has(x.c, 'morale')).length;
+    p += cs.filter((x) => x.id !== id && has(x.c, 'morale')).length * MORALE_BONUS;
+    if (brew) p += BREW_BONUS;
     if (bigHorn || cs.some((x) => x.id !== id && has(x.c, 'horn'))) p *= 2;
     return { id, power: p, base: c.power };
   });
@@ -192,6 +199,13 @@ export function weatherInDeck(s, seat) {
   return out.sort((a, b) => a - b);
 }
 export const revivable = (s, seat) => s.graves[seat].filter((id) => isPlainUnit(baseCard(id)));
+// Гробокоп забирает обычного бойца силой до 5, но не лазутчика и не лекаря
+export const diggable = (s, seat) => revivable(s, seat).filter((id) => baseCard(id).power <= DIG_MAX && !has(baseCard(id), 'spy') && !has(baseCard(id), 'medic'));
+// Сколько карт можно поменять перед боем: зависит от вождя; кто ходит первым, меняет на одну больше
+export function swapsOf(s, seat) {
+  const l = leaderBlocked(s, seat) ? null : leaderByKey(s.leaders[seat]);
+  return (l && l.swaps !== undefined ? l.swaps : SWAPS) + (s.firstPlayer === seat ? FIRST_SWAPS : 0);
+}
 
 // Пустая строка — вождя можно использовать; иначе причина, почему нельзя
 export function leaderProblem(s, seat) {
@@ -210,7 +224,7 @@ export function leaderProblem(s, seat) {
     if (!p.cards.some((x) => isPlainUnit(cardOf(s, x.id)))) return 'Сжигать некого';
   }
   if (l.key === 'owl' && !s.hands[opp].length) return 'У соперника нет карт';
-  if (l.key === 'digger' && !revivable(s, opp).length) return 'В сбросе соперника нет бойцов';
+  if (l.key === 'digger' && !diggable(s, opp).length) return 'В сбросе соперника некого забрать';
   return '';
 }
 
@@ -312,7 +326,7 @@ export function applyAction(state, seat, a, rnd = Math.random) {
   if (s.phase === 'prep') {
     if (s.ready[seat]) throw new Error('Ты уже готов, ждём соперника');
     if (a.type === 'swap') {
-      if (s.swaps[seat] >= SWAPS) throw new Error('Больше менять нельзя');
+      if (s.swaps[seat] >= swapsOf(s, seat)) throw new Error('Больше менять нельзя');
       const i = s.hands[seat].indexOf(a.card);
       if (i < 0) throw new Error('Этой карты нет в руке');
       const got = s.decks[seat].pop();
@@ -371,12 +385,17 @@ export function applyAction(state, seat, a, rnd = Math.random) {
       if (!weatherInDeck(s, seat).includes(a.card)) throw new Error('Выбери погоду из колоды');
       s.decks[seat] = s.decks[seat].filter((x) => x !== a.card);
       addWeather(s, a.card, ev);
-    } else if (key === 'dawn') clearWeather(s, ev);
+    } else if (key === 'dawn') { clearWeather(s, ev); ev.push({ t: 'draw', n: draw(s, seat, 1) }); }
     else if (key === 'founder') { s.side[seat].rows[2].leaderHorn = true; ev.push({ t: 'horn', row: 2 }); }
     else if (key === 'breaker') burn(s, [[opp, 2]], ev);
-    else if (key === 'owl') s.peek = { seat, cards: shuffle(s.hands[opp], rnd).slice(0, 3), n: s.evN + 1 };
+    else if (key === 'owl') {
+      const seen = shuffle(s.hands[opp], rnd).slice(0, 3);
+      const weak = seen.filter((x) => baseCard(x).type === 'unit').sort((x, y) => baseCard(x).power - baseCard(y).power)[0];
+      s.peek = { seat, cards: seen, n: s.evN + 1 };
+      if (weak !== undefined) { s.hands[opp] = s.hands[opp].filter((x) => x !== weak); toGrave(s, opp, weak, false); ev.push({ t: 'discard', seat: opp, id: weak }); }
+    }
     else if (key === 'digger') {
-      if (!revivable(s, opp).includes(a.card)) throw new Error('Выбери бойца из сброса соперника');
+      if (!diggable(s, opp).includes(a.card)) throw new Error('Выбери обычного бойца, но не лазутчика и не лекаря, из сброса соперника');
       s.graves[opp] = s.graves[opp].filter((x) => x !== a.card);
       s.hands[seat] = sortHand([...s.hands[seat], a.card]);
     }
